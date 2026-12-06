@@ -43,7 +43,9 @@ public class ShareService {
         share.setOwnerId(ownerId);
         share.setPermission(request.permission());
         share.setExpiresAt(expiresAt);
-        share.setToken("pending");
+        // The token contains the database id, so the row is inserted first.
+        // A random placeholder keeps the unique token column safe for concurrent requests.
+        share.setToken("tmp-" + UUID.randomUUID());
         share = repository.save(share);
 
         String token = tokenService.issue(share.getId(), share.getResourceId(),
