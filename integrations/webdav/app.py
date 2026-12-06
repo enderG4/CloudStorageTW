@@ -530,6 +530,39 @@ class CloudVaultDomainController(BaseDomainController):
         return True
 
 
+class _CompatAllowMiddleware:
+    """Advertise write methods on collections for davfs2.
+
+    davfs2 inspects the OPTIONS response of the mount root. WsgiDAV only lists
+    PUT for existing files, so davfs2 can decide that the share is read-only and
+    mount it with the ``ro`` flag. Adding the methods here keeps the mount
+    read-write without changing the actual resource handlers.
+    """
+
+    def __init__(self, application):
+        self.application = application
+
+    def __call__(self, environ, start_response):
+        if environ.get("REQUEST_METHOD") != "OPTIONS":
+            return self.application(environ, start_response)
+
+        def compat_start_response(status, headers, exc_info=None):
+            updated = []
+            for name, value in headers:
+                if name.lower() == "allow":
+                    methods = [method.strip() for method in value.split(",")]
+                    for method in ("PUT", "MKCOL"):
+                        if method not in methods:
+                            methods.append(method)
+                    value = ", ".join(methods)
+                updated.append((name, value))
+            if exc_info is None:
+                return start_response(status, updated)
+            return start_response(status, updated, exc_info)
+
+        return self.application(environ, compat_start_response)
+
+
 def build_app():
     provider = CloudVaultProvider()
     config = {
@@ -551,12 +584,13 @@ def build_app():
         "logging": {"enable": True},
     }
     wsgidav_app = WsgiDAVApp(config)
+    compat_app = _CompatAllowMiddleware(wsgidav_app)
 
     def application(environ, start_response):
         if environ.get("PATH_INFO") == "/healthz":
             start_response("200 OK", [("Content-Type", "text/plain")])
             return [b"ok"]
-        return wsgidav_app(environ, start_response)
+        return compat_app(environ, start_response)
 
     return application
 

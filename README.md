@@ -344,6 +344,13 @@ Start it as shown in [section 3](#optional-webdav-bridge) and use the normal Clo
   ```
   If a file operation hangs, set `use_locks 0` in `/etc/davfs2/davfs2.conf`. Dolphin also has a native KIO WebDAV worker; try `webdav://localhost:8085/` with `Ctrl+L` first. On KDE 26 the worker is not always installed, in which case Dolphin reports that it cannot create a KIO worker for `webdav` and the `davfs2` mount above is the fallback.
 
+  If the mount appears as read-only (`mount | grep cloudvault` shows `ro`) or Dolphin reports an error such as `Unknown error code 177` for a `.part` file, remount explicitly and disable locks:
+  ```bash
+  sudo umount ~/Desktop/cloudvault
+  sudo mount -t davfs -o rw,uid=$(id -u),gid=$(id -g) http://localhost:8085/ ~/Desktop/cloudvault
+  ```
+  Set `use_locks 0` in `/etc/davfs2/davfs2.conf` if the share is still read-only. The WebDAV bridge advertises `PUT` and `MKCOL` in its `OPTIONS` response, which is what `davfs2` uses to decide whether it can mount read-write.
+
   An alternative without root is:
   ```bash
   sudo pacman -S rclone
