@@ -331,11 +331,29 @@ Start it as shown in [section 3](#optional-webdav-bridge) and use the normal Clo
   ```
   Windows' WebDAV client disables Basic authentication over plain HTTP by default. For a local demo, set the DWORD `BasicAuthLevel` to `2` under
   `HKLM\SYSTEM\CurrentControlSet\Services\WebClient\Parameters`, then restart the `WebClient` service. For files larger than 50 MB, increase `FileSizeLimitInBytes` in the same key. For anything beyond a local demo, put the bridge behind HTTPS.
-- **Linux** — install `davfs2` and mount:
+- **Linux / Dolphin (KDE)** — the most reliable route is to mount the bridge as a normal folder with `davfs2`:
   ```bash
+  # Arch / CachyOS; use the equivalent package on other distributions
+  sudo pacman -S davfs2
+  sudo mkdir -p /mnt/cloudvault
   sudo mount -t davfs http://localhost:8085/ /mnt/cloudvault -o uid=$(id -u),gid=$(id -g)
   ```
-  The credentials are the CloudVault email and password. File managers with GVfs can also open `dav://localhost:8085/`.
+  Enter the CloudVault email and password when prompted, then open `/mnt/cloudvault` in Dolphin and use **Add to Places**. To avoid typing the password, add this line to `/etc/davfs2/secrets` and run `sudo chmod 600 /etc/davfs2/secrets`:
+  ```text
+  http://localhost:8085/ ana@student.ro parola123
+  ```
+  If a file operation hangs, set `use_locks 0` in `/etc/davfs2/davfs2.conf`. Dolphin also has a native KIO WebDAV worker; try `webdav://localhost:8085/` with `Ctrl+L` first. On KDE 26 the worker is not always installed, in which case Dolphin reports that it cannot create a KIO worker for `webdav` and the `davfs2` mount above is the fallback.
+
+  An alternative without root is:
+  ```bash
+  sudo pacman -S rclone
+  rclone config create cloudvault webdav \
+    url http://localhost:8085/ vendor other \
+    user ana@student.ro pass "$(rclone obscure 'parola123')"
+  mkdir -p ~/CloudVault
+  rclone mount cloudvault: ~/CloudVault --vfs-cache-mode writes
+  ```
+  Then open `~/CloudVault` in Dolphin. All credentials are CloudVault credentials, not Linux credentials.
 - **SMB/Samba** is not included. A Samba sidecar would need its own metadata synchronization layer; WebDAV is the cross-platform equivalent that keeps the service namespace authoritative.
 
 The bridge is intentionally a separate profile and is not part of the default phase 2 evaluation path.
