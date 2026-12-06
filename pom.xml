@@ -14,5 +14,6 @@
 
     <modules>
         <module>discovery-service</module>
+        <module>auth-service</module>
     </modules>
 </project>
