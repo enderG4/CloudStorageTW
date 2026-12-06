@@ -20,16 +20,16 @@ export class ShareDialog {
 
   permission: 'VIEW' | 'EDIT' = 'VIEW';
   hours = 168;
-  loading = false;
-  error = '';
+  readonly loading = signal(false);
+  readonly error = signal('');
   readonly created = signal<ShareInfo | null>(null);
 
   private readonly api = inject(ApiService);
   private readonly notifications = inject(NotificationService);
 
   async create(): Promise<void> {
-    this.loading = true;
-    this.error = '';
+    this.loading.set(true);
+    this.error.set('');
     try {
       const share = await this.api.createShare(
         this.resourceId(),
@@ -40,9 +40,9 @@ export class ShareDialog {
       this.created.set(share);
       this.notifications.success('Linkul de partajare a fost creat.');
     } catch (error) {
-      this.error = apiErrorMessage(error);
+      this.error.set(apiErrorMessage(error));
     } finally {
-      this.loading = false;
+      this.loading.set(false);
     }
   }
 

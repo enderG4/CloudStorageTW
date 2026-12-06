@@ -1,4 +1,4 @@
-import { Component, inject, OnInit } from '@angular/core';
+import { Component, inject, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { AuthService } from '../../core/auth.service';
@@ -17,8 +17,8 @@ export class LoginPage implements OnInit {
   password = '';
   displayName = '';
   username = '';
-  loading = false;
-  error = '';
+  readonly loading = signal(false);
+  readonly error = signal('');
 
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
@@ -35,27 +35,27 @@ export class LoginPage implements OnInit {
 
   setMode(mode: 'login' | 'register'): void {
     this.mode = mode;
-    this.error = '';
+    this.error.set('');
   }
 
   async submit(): Promise<void> {
-    if (this.loading) {
+    if (this.loading()) {
       return;
     }
-    this.error = '';
+    this.error.set('');
 
     if (this.mode === 'register') {
       if (!this.displayName.trim() || !this.username.trim()) {
-        this.error = 'Completează numele și username-ul.';
+        this.error.set('Completează numele și username-ul.');
         return;
       }
       if (this.password.length < 8) {
-        this.error = 'Parola trebuie să aibă cel puțin 8 caractere.';
+        this.error.set('Parola trebuie să aibă cel puțin 8 caractere.');
         return;
       }
     }
 
-    this.loading = true;
+    this.loading.set(true);
     try {
       if (this.mode === 'register') {
         await this.auth.register({
@@ -71,9 +71,9 @@ export class LoginPage implements OnInit {
       }
       await this.router.navigateByUrl(this.returnUrl);
     } catch (error) {
-      this.error = apiErrorMessage(error);
+      this.error.set(apiErrorMessage(error));
     } finally {
-      this.loading = false;
+      this.loading.set(false);
     }
   }
 }

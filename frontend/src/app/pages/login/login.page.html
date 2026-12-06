@@ -44,12 +44,12 @@
                placeholder="••••••••">
       </label>
 
-      @if (error) {
-        <p class="form-error">{{ error }}</p>
+      @if (error()) {
+        <p class="form-error">{{ error() }}</p>
       }
 
-      <button class="btn btn-primary btn-block" type="submit" [disabled]="loading">
-        {{ loading ? 'Se procesează...' : (mode === 'login' ? 'Intră în cont' : 'Creează cont') }}
+      <button class="btn btn-primary btn-block" type="submit" [disabled]="loading()">
+        {{ loading() ? 'Se procesează...' : (mode === 'login' ? 'Intră în cont' : 'Creează cont') }}
       </button>
     </form>
 

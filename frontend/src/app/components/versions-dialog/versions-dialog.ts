@@ -19,8 +19,8 @@ export class VersionsDialog implements OnInit {
   readonly changed = output<void>();
 
   readonly versions = signal<VersionInfo[]>([]);
-  loading = true;
-  error = '';
+  readonly loading = signal(true);
+  readonly error = signal('');
 
   private readonly api = inject(ApiService);
   private readonly notifications = inject(NotificationService);
@@ -30,14 +30,14 @@ export class VersionsDialog implements OnInit {
   }
 
   async load(): Promise<void> {
-    this.loading = true;
-    this.error = '';
+    this.loading.set(true);
+    this.error.set('');
     try {
       this.versions.set(await this.api.listVersions(this.file().id));
     } catch (error) {
-      this.error = apiErrorMessage(error);
+      this.error.set(apiErrorMessage(error));
     } finally {
-      this.loading = false;
+      this.loading.set(false);
     }
   }
 

@@ -10,10 +10,10 @@
       </button>
     </div>
 
-    @if (loading) {
+    @if (loading()) {
       <p class="state">Se încarcă versiunile...</p>
-    } @else if (error) {
-      <p class="form-error">{{ error }}</p>
+    } @else if (error()) {
+      <p class="form-error">{{ error() }}</p>
     } @else {
       <div class="card list">
         @for (version of versions(); track version.versionNumber) {
