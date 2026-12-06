@@ -1,0 +1,42 @@
+# Optional MinIO/S3 profile:
+#   docker compose -f docker-compose.yml -f docker-compose.minio.yml up --build
+#
+# The image is built locally from the last official MinIO community binary
+# because the public MinIO images are no longer distributed.
+services:
+  minio:
+    build:
+      context: ./integrations/minio
+      args:
+        MINIO_RELEASE: RELEASE.2025-09-07T16-13-09Z
+    container_name: minio
+    restart: unless-stopped
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-cloudvault}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-cloudvault123}
+    volumes:
+      - minio-data:/data
+    ports:
+      - "9001:9001"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:9000/minio/health/ready >/dev/null || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 15s
+    networks:
+      - cloudvault
+
+  file-service:
+    environment:
+      STORAGE_TYPE: minio
+      MINIO_ENDPOINT: http://minio:9000
+      MINIO_ACCESS_KEY: ${MINIO_ROOT_USER:-cloudvault}
+      MINIO_SECRET_KEY: ${MINIO_ROOT_PASSWORD:-cloudvault123}
+      MINIO_BUCKET: ${MINIO_BUCKET:-cloudvault}
+    depends_on:
+      minio:
+        condition: service_healthy
+
+volumes:
+  minio-data:

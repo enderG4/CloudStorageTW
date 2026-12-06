@@ -68,7 +68,22 @@ The first build takes a few minutes. When the healthchecks are green:
 
 The default credentials in `.env.example` are for local development only.
 
-File bytes are stored in the `file-storage` Docker volume. The `file-service` also has a MinIO/S3 adapter; it is enabled with `STORAGE_TYPE=minio` and the `MINIO_*` variables, so an existing S3-compatible endpoint can be plugged in. The public MinIO server images are no longer available on Docker Hub, which is why the default stack does not start one.
+File bytes are stored in the `file-storage` Docker volume by default. The `file-service` also has a MinIO/S3 adapter; it is enabled with `STORAGE_TYPE=minio` and the `MINIO_*` variables, so an existing S3-compatible endpoint can be plugged in.
+
+### Optional MinIO storage
+
+MinIO can still be hosted. Upstream stopped publishing community Docker images and the `dl.min.io` binaries, but the official release binaries remain on GitHub. The repository contains a small image build that downloads the last community release and runs it in Alpine:
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.minio.yml up --build
+```
+
+- MinIO API: internal `http://minio:9000`
+- MinIO console: `http://localhost:9001` (credentials from `.env`)
+- `file-service` switches to `STORAGE_TYPE=minio`; the `cloudvault` bucket is created automatically
+- object data is kept in the `minio-data` volume
+
+The default command (`docker compose up --build`) keeps using the `file-storage` volume. The optional override builds from the official `minio.linux-amd64` / `minio.linux-arm64` release binary, not from a third-party image.
 
 Create an account in the browser, then:
 
@@ -379,8 +394,10 @@ The bridge is intentionally a separate profile and is not part of the default ph
 ├── discovery-service/       # :8761, Eureka
 ├── frontend/                # Angular 22 + nginx
 ├── integrations/webdav/     # optional Python WebDAV bridge
+├── integrations/minio/      # optional self-built MinIO image
 ├── postman/                 # collection + environment + fixtures
 ├── docker-compose.yml
+├── docker-compose.minio.yml # optional MinIO/S3 override
 ├── docker-compose.dev.yml   # exposes databases for inspection
 ├── .env.example
 └── pom.xml                  # Maven aggregator
@@ -393,4 +410,4 @@ The bridge is intentionally a separate profile and is not part of the default ph
 - The WebDAV bridge loads file content into memory and is meant for desktop use on a local network, not for very large files.
 - There is no malware scanning, quota accounting, or email verification in this scope.
 - A single PostgreSQL password is used for the four local containers; production deployments should use separate credentials per service.
-- The default file backend is a Docker volume. The MinIO adapter is tested but requires an external S3-compatible endpoint because the old public MinIO images are no longer distributed.
+- The default file backend is a Docker volume. The optional MinIO override builds the last official community binary (2025-09-07) because the public MinIO images were withdrawn; the same adapter can also target an external S3-compatible endpoint.

@@ -23,6 +23,20 @@ Expected URLs:
 - Gateway: `http://localhost:8080`
 - Eureka: `http://localhost:8761`
 
+### Optional MinIO storage
+
+To test the S3 adapter instead of the default Docker volume:
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.minio.yml up --build
+```
+
+The MinIO console is at `http://localhost:9001`. The API stays internal (`http://minio:9000`), and `file-service` creates the bucket. Upload a file from the UI and download it back; the object is stored under the `minio-data` volume. The MinIO health endpoint is:
+
+```bash
+docker compose exec minio wget -qO- http://127.0.0.1:9000/minio/health/ready
+```
+
 ## 2. Quick automated smoke test
 
 The script registers a random user, creates a folder, uploads a file, downloads it, creates a version, creates a share, uses the trash, and purges the test data. It needs `curl` and `jq`.
