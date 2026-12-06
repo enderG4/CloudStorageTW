@@ -13,7 +13,3 @@ services:
   sharing-db:
     ports:
       - "5435:5432"
-  minio:
-    ports:
-      - "9000:9000"
-      - "9001:9001"

@@ -46,7 +46,6 @@ services:
   auth-service:
     build:
       context: ./auth-service
-    container_name: auth-service
     depends_on:
       auth-db:
         condition: service_healthy
@@ -122,53 +121,12 @@ services:
     networks:
       - cloudvault
 
-  minio:
-    image: minio/minio:latest
-    container_name: minio
-    restart: unless-stopped
-    command: server /data --console-address ":9001"
-    environment:
-      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-cloudvault}
-      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-cloudvault123}
-      MC_HOST_local: http://${MINIO_ROOT_USER:-cloudvault}:${MINIO_ROOT_PASSWORD:-cloudvault123}@127.0.0.1:9000
-    volumes:
-      - minio-data:/data
-    ports:
-      - "9001:9001"
-    healthcheck:
-      test: ["CMD", "mc", "ready", "local"]
-      interval: 5s
-      timeout: 5s
-      retries: 12
-      start_period: 15s
-    networks:
-      - cloudvault
-
-  minio-init:
-    image: minio/mc:latest
-    container_name: minio-init
-    depends_on:
-      minio:
-        condition: service_healthy
-    entrypoint: >
-      /bin/sh -c "
-      mc alias set local http://minio:9000 ${MINIO_ROOT_USER:-cloudvault} ${MINIO_ROOT_PASSWORD:-cloudvault123};
-      mc mb --ignore-existing local/${MINIO_BUCKET:-cloudvault};
-      "
-    networks:
-      - cloudvault
-
   file-service:
     build:
       context: ./file-service
-    container_name: file-service
     depends_on:
       file-db:
         condition: service_healthy
-      minio:
-        condition: service_healthy
-      minio-init:
-        condition: service_completed_successfully
       discovery-service:
         condition: service_healthy
     environment:
@@ -176,11 +134,10 @@ services:
       SPRING_DATASOURCE_URL: jdbc:postgresql://file-db:5432/file_db
       SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-cloudvault}
       SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-cloudvault}
-      STORAGE_TYPE: minio
-      MINIO_ENDPOINT: http://minio:9000
-      MINIO_ACCESS_KEY: ${MINIO_ROOT_USER:-cloudvault}
-      MINIO_SECRET_KEY: ${MINIO_ROOT_PASSWORD:-cloudvault123}
-      MINIO_BUCKET: ${MINIO_BUCKET:-cloudvault}
+      STORAGE_TYPE: local
+      LOCAL_STORAGE_ROOT: /app/data/uploads
+    volumes:
+      - file-storage:/app/data/uploads
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8083/actuator/health | grep -q '\"status\":\"UP\"'"]
       interval: 10s
@@ -192,7 +149,6 @@ services:
   metadata-service:
     build:
       context: ./metadata-service
-    container_name: metadata-service
     depends_on:
       metadata-db:
         condition: service_healthy
@@ -217,7 +173,6 @@ services:
   sharing-service:
     build:
       context: ./sharing-service
-    container_name: sharing-service
     depends_on:
       sharing-db:
         condition: service_healthy
@@ -281,6 +236,29 @@ services:
     networks:
       - cloudvault
 
+  webdav:
+    build:
+      context: ./integrations/webdav
+    container_name: cloudvault-webdav
+    profiles: ["mount"]
+    restart: unless-stopped
+    ports:
+      - "8085:8085"
+    environment:
+      CLOUDVAULT_API_URL: http://api-gateway:8080
+      PORT: 8085
+    depends_on:
+      api-gateway:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:8085/healthz', timeout=3)\""]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 10s
+    networks:
+      - cloudvault
+
 networks:
   cloudvault:
     driver: bridge
@@ -290,4 +268,4 @@ volumes:
   metadata-db-data:
   file-db-data:
   sharing-db-data:
-  minio-data:
+  file-storage:
