@@ -1,0 +1,19 @@
+# Optional override used only for inspecting the databases from the host.
+# Usage: docker compose -f docker-compose.yml -f docker-compose.dev.yml up
+services:
+  auth-db:
+    ports:
+      - "5432:5432"
+  metadata-db:
+    ports:
+      - "5433:5432"
+  file-db:
+    ports:
+      - "5434:5432"
+  sharing-db:
+    ports:
+      - "5435:5432"
+  minio:
+    ports:
+      - "9000:9000"
+      - "9001:9001"
