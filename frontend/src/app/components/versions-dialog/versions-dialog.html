@@ -1,0 +1,54 @@
+<div class="modal-backdrop" (click)="closed.emit()">
+  <div class="modal" (click)="$event.stopPropagation()">
+    <div class="modal-head">
+      <div>
+        <p class="eyebrow">Istoric versiuni</p>
+        <h2>{{ file().name }}</h2>
+      </div>
+      <button class="btn btn-ghost btn-small" type="button" (click)="closed.emit()">
+        Închide
+      </button>
+    </div>
+
+    @if (loading) {
+      <p class="state">Se încarcă versiunile...</p>
+    } @else if (error) {
+      <p class="form-error">{{ error }}</p>
+    } @else {
+      <div class="card list">
+        @for (version of versions(); track version.versionNumber) {
+          <div class="row">
+            <div class="row-main">
+              <span class="type-badge">v{{ version.versionNumber }}</span>
+              <div>
+                <p class="file-name">
+                  Versiunea {{ version.versionNumber }}
+                  @if (version.current) {
+                    <span class="badge">curentă</span>
+                  }
+                </p>
+                <p class="muted small">
+                  {{ version.size | fileSize }} · {{ version.createdAt | date: 'short' }}
+                </p>
+              </div>
+            </div>
+            <div class="row-actions">
+              <button class="btn btn-ghost btn-small" type="button" (click)="download(version)">
+                Descarcă
+              </button>
+              @if (!version.current) {
+                <button class="btn btn-primary btn-small" type="button" (click)="restore(version)">
+                  Restaurează
+                </button>
+              }
+            </div>
+          </div>
+        }
+      </div>
+    }
+
+    <div class="modal-actions">
+      <button class="btn btn-ghost" type="button" (click)="closed.emit()">Închide</button>
+    </div>
+  </div>
+</div>

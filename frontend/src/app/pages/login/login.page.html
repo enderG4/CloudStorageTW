@@ -1,0 +1,60 @@
+<section class="auth-page">
+  <div class="auth-card">
+    <div class="auth-brand">
+      <span class="brand-mark">CV</span>
+      <div>
+        <h1>CloudVault</h1>
+        <p>Fișierele tale, organizate și accesibile de oriunde.</p>
+      </div>
+    </div>
+
+    <div class="tabs">
+      <button type="button" [class.active]="mode === 'login'" (click)="setMode('login')">
+        Autentificare
+      </button>
+      <button type="button" [class.active]="mode === 'register'" (click)="setMode('register')">
+        Cont nou
+      </button>
+    </div>
+
+    <form (ngSubmit)="submit()">
+      @if (mode === 'register') {
+        <label class="field">
+          <span>Nume afișat</span>
+          <input name="displayName" [(ngModel)]="displayName" required maxlength="120"
+                 autocomplete="name" placeholder="Ana Pop">
+        </label>
+        <label class="field">
+          <span>Username</span>
+          <input name="username" [(ngModel)]="username" required minlength="3" maxlength="32"
+                 pattern="[a-zA-Z0-9._-]+" autocomplete="username" placeholder="ana.pop">
+        </label>
+      }
+
+      <label class="field">
+        <span>Email</span>
+        <input type="email" name="email" [(ngModel)]="email" required autocomplete="email"
+               placeholder="ana@student.ro">
+      </label>
+
+      <label class="field">
+        <span>Parolă</span>
+        <input type="password" name="password" [(ngModel)]="password" required
+               [minlength]="mode === 'register' ? 8 : 1" autocomplete="current-password"
+               placeholder="••••••••">
+      </label>
+
+      @if (error) {
+        <p class="form-error">{{ error }}</p>
+      }
+
+      <button class="btn btn-primary btn-block" type="submit" [disabled]="loading">
+        {{ loading ? 'Se procesează...' : (mode === 'login' ? 'Intră în cont' : 'Creează cont') }}
+      </button>
+    </form>
+
+    <p class="muted small auth-footnote">
+      Autentificarea folosește JWT; cererile trec prin API Gateway.
+    </p>
+  </div>
+</section>

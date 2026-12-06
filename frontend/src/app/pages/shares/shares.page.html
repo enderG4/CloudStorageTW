@@ -1,0 +1,42 @@
+<section>
+  <header class="page-head">
+    <div>
+      <p class="eyebrow">Partajări</p>
+      <h1>Linkuri active</h1>
+      <p class="muted">Linkurile pot fi revocate oricând.</p>
+    </div>
+    <button class="btn btn-ghost" type="button" (click)="load()">Reîmprospătează</button>
+  </header>
+
+  @if (loading()) {
+    <div class="state">Se încarcă partajările...</div>
+  } @else if (shares().length === 0) {
+    <div class="empty card">
+      <h2>Nicio partajare activă</h2>
+      <p>Creează un link din lista de fișiere sau foldere.</p>
+    </div>
+  } @else {
+    <div class="card list">
+      @for (share of shares(); track share.id) {
+        <div class="row">
+          <div class="row-main">
+            <span class="type-badge">{{ share.resourceType === 'FOLDER' ? 'DIR' : 'FILE' }}</span>
+            <div>
+              <p class="file-name">{{ share.resourceType }} · {{ share.permission }}</p>
+              <p class="muted small">Expiră {{ share.expiresAt | date: 'medium' }}</p>
+              <p class="share-result">{{ share.url }}</p>
+            </div>
+          </div>
+          <div class="row-actions">
+            <button class="btn btn-ghost btn-small" type="button" (click)="copy(share)">
+              Copiază
+            </button>
+            <button class="btn btn-danger btn-small" type="button" (click)="revoke(share)">
+              Revocă
+            </button>
+          </div>
+        </div>
+      }
+    </div>
+  }
+</section>

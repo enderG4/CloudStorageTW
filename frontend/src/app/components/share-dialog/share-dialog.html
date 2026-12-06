@@ -1,0 +1,52 @@
+<div class="modal-backdrop" (click)="closed.emit()">
+  <div class="modal" (click)="$event.stopPropagation()">
+    <div class="modal-head">
+      <div>
+        <p class="eyebrow">Partajare</p>
+        <h2>{{ name() }}</h2>
+      </div>
+      <button class="btn btn-ghost btn-small" type="button" (click)="closed.emit()">
+        Închide
+      </button>
+    </div>
+
+    @if (created(); as share) {
+      <p class="muted">
+        Permisiune {{ share.permission }} · valabil până la {{ share.expiresAt | date: 'medium' }}
+      </p>
+      <div class="share-result">{{ share.url }}</div>
+      <div class="modal-actions">
+        <button class="btn btn-primary" type="button" (click)="copy()">Copiază linkul</button>
+        <button class="btn btn-ghost" type="button" (click)="closed.emit()">Gata</button>
+      </div>
+    } @else {
+      <label class="field">
+        <span>Permisiune</span>
+        <select name="permission" [(ngModel)]="permission">
+          <option value="VIEW">Doar vizualizare</option>
+          <option value="EDIT">Vizualizare și editare</option>
+        </select>
+      </label>
+
+      <label class="field">
+        <span>Valabilitate</span>
+        <select name="hours" [(ngModel)]="hours">
+          <option [ngValue]="24">24 de ore</option>
+          <option [ngValue]="168">7 zile</option>
+          <option [ngValue]="720">30 de zile</option>
+        </select>
+      </label>
+
+      @if (error) {
+        <p class="form-error">{{ error }}</p>
+      }
+
+      <div class="modal-actions">
+        <button class="btn btn-ghost" type="button" (click)="closed.emit()">Anulează</button>
+        <button class="btn btn-primary" type="button" [disabled]="loading" (click)="create()">
+          {{ loading ? 'Se creează...' : 'Creează link' }}
+        </button>
+      </div>
+    }
+  </div>
+</div>

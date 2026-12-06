@@ -1,0 +1,65 @@
+<section>
+  <header class="page-head">
+    <div>
+      <p class="eyebrow">Coș</p>
+      <h1>Fișiere șterse</h1>
+      <p class="muted">Elementele pot fi restaurate sau șterse definitiv.</p>
+    </div>
+    <button class="btn btn-ghost" type="button" (click)="load()">Reîmprospătează</button>
+  </header>
+
+  @if (loading()) {
+    <div class="state">Se încarcă coșul...</div>
+  } @else if (trash(); as data) {
+    @if (data.folders.length === 0 && data.files.length === 0) {
+      <div class="empty card">
+        <h2>Coșul este gol</h2>
+        <p>Fișierele șterse apar aici până la ștergerea definitivă.</p>
+      </div>
+    } @else {
+      <div class="card list">
+        @for (folder of data.folders; track folder.id) {
+          <div class="row">
+            <div class="row-main">
+              <span class="type-badge folder">DIR</span>
+              <div>
+                <p class="file-name">{{ folder.name }}</p>
+                <p class="muted small">Folder · șters {{ folder.deletedAt | date: 'short' }}</p>
+              </div>
+            </div>
+            <div class="row-actions">
+              <button class="btn btn-ghost btn-small" type="button" (click)="restoreFolder(folder)">
+                Restaurează
+              </button>
+              <button class="btn btn-danger btn-small" type="button" (click)="purgeFolder(folder)">
+                Șterge definitiv
+              </button>
+            </div>
+          </div>
+        }
+
+        @for (file of data.files; track file.id) {
+          <div class="row">
+            <div class="row-main">
+              <span class="type-badge">FILE</span>
+              <div>
+                <p class="file-name">{{ file.name }}</p>
+                <p class="muted small">
+                  {{ file.size | fileSize }} · șters {{ file.deletedAt | date: 'short' }}
+                </p>
+              </div>
+            </div>
+            <div class="row-actions">
+              <button class="btn btn-ghost btn-small" type="button" (click)="restoreFile(file)">
+                Restaurează
+              </button>
+              <button class="btn btn-danger btn-small" type="button" (click)="purgeFile(file)">
+                Șterge definitiv
+              </button>
+            </div>
+          </div>
+        }
+      </div>
+    }
+  }
+</section>

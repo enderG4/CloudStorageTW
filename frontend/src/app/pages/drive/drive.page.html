@@ -1,0 +1,108 @@
+<section>
+  <header class="page-head">
+    <div>
+      <p class="eyebrow">Drive</p>
+      <h1>{{ listing()?.folderName || 'My Drive' }}</h1>
+      <nav class="breadcrumbs" aria-label="Breadcrumb">
+        <button type="button" (click)="goRoot()">My Drive</button>
+        @for (entry of path(); track entry.id) {
+          <span aria-hidden="true">/</span>
+          <button type="button" (click)="goPath(entry)">{{ entry.name }}</button>
+        }
+      </nav>
+    </div>
+
+    <div class="page-actions">
+      <button class="btn btn-ghost" type="button" (click)="createFolder()">Folder nou</button>
+      <label class="btn btn-primary" [class.disabled]="uploading()">
+        {{ uploading() ? 'Se încarcă...' : 'Încarcă fișier' }}
+        <input type="file" hidden (change)="onFileSelected($event)" [disabled]="uploading()">
+      </label>
+    </div>
+  </header>
+
+  @if (loading()) {
+    <div class="state">Se încarcă fișierele...</div>
+  } @else if (listing(); as data) {
+    @if (data.folders.length === 0 && data.files.length === 0) {
+      <div class="empty card">
+        <h2>Folderul este gol</h2>
+        <p>Încarcă un fișier sau creează un folder nou.</p>
+      </div>
+    } @else {
+      <div class="card list">
+        @for (folder of data.folders; track folder.id) {
+          <div class="row">
+            <div class="row-main">
+              <span class="type-badge folder">DIR</span>
+              <div>
+                <button class="link-name" type="button" (click)="openFolder(folder.id)">
+                  {{ folder.name }}
+                </button>
+                <p class="muted small">Folder · {{ folder.updatedAt | date: 'short' }}</p>
+              </div>
+            </div>
+            <div class="row-actions">
+              <button class="btn btn-ghost btn-small" type="button" (click)="shareFolder(folder)">
+                Partajează
+              </button>
+              <button class="btn btn-ghost btn-small" type="button" (click)="renameFolder(folder)">
+                Redenumește
+              </button>
+              <button class="btn btn-danger btn-small" type="button" (click)="removeFolder(folder)">
+                Șterge
+              </button>
+            </div>
+          </div>
+        }
+
+        @for (file of data.files; track file.id) {
+          <div class="row">
+            <div class="row-main">
+              <span class="type-badge">{{ typeLabel(file) }}</span>
+              <div>
+                <p class="file-name">{{ file.name }}</p>
+                <p class="muted small">
+                  {{ file.size | fileSize }} · versiunea {{ file.currentVersion }} ·
+                  {{ file.updatedAt | date: 'short' }}
+                </p>
+              </div>
+            </div>
+            <div class="row-actions">
+              <button class="btn btn-ghost btn-small" type="button" (click)="download(file)">
+                Descarcă
+              </button>
+              <button class="btn btn-ghost btn-small" type="button" (click)="openVersions(file)">
+                Versiuni
+              </button>
+              <button class="btn btn-ghost btn-small" type="button" (click)="shareFile(file)">
+                Partajează
+              </button>
+              <button class="btn btn-ghost btn-small" type="button" (click)="renameFile(file)">
+                Redenumește
+              </button>
+              <button class="btn btn-danger btn-small" type="button" (click)="removeFile(file)">
+                Șterge
+              </button>
+            </div>
+          </div>
+        }
+      </div>
+    }
+  }
+</section>
+
+@if (shareTarget(); as target) {
+  <app-share-dialog
+    [resourceId]="target.id"
+    [resourceType]="target.type"
+    [name]="target.name"
+    (closed)="shareTarget.set(null)" />
+}
+
+@if (versionsTarget(); as file) {
+  <app-versions-dialog
+    [file]="file"
+    (closed)="versionsTarget.set(null)"
+    (changed)="reload()" />
+}

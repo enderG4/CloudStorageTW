@@ -1,0 +1,16 @@
+.shared-file {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 22px;
+  flex-wrap: wrap;
+}
+
+.shared-file-main {
+  flex: 1;
+  min-width: 200px;
+}
+
+.breadcrumbs {
+  margin-bottom: 14px;
+}

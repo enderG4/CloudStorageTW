@@ -1,0 +1,28 @@
+<header class="topbar">
+  <a class="brand" routerLink="/drive">
+    <span class="brand-mark">CV</span>
+    <span>CloudVault</span>
+  </a>
+
+  @if (session.isAuthenticated()) {
+    <nav class="topnav" aria-label="Navigare principală">
+      <a routerLink="/drive" routerLinkActive="active">Fișiere</a>
+      <a routerLink="/trash" routerLinkActive="active">Coș</a>
+      <a routerLink="/shares" routerLinkActive="active">Partajări</a>
+    </nav>
+    <div class="account">
+      <span class="account-name">{{ session.user()?.displayName }}</span>
+      <button class="btn btn-ghost btn-small" type="button" (click)="logout()">Ieșire</button>
+    </div>
+  }
+</header>
+
+<main class="page">
+  <router-outlet />
+</main>
+
+@if (notifications.message(); as notice) {
+  <div class="toast" [class.toast-error]="notice.type === 'error'" role="status">
+    {{ notice.text }}
+  </div>
+}

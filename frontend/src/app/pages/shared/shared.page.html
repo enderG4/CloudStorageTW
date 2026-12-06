@@ -1,0 +1,81 @@
+<section>
+  @if (loading()) {
+    <div class="state">Se deschide linkul...</div>
+  } @else if (error()) {
+    <div class="empty card">
+      <h2>Link indisponibil</h2>
+      <p>{{ error() }}</p>
+    </div>
+  } @else if (resolved(); as share) {
+    <header class="page-head">
+      <div>
+        <p class="eyebrow">Partajat cu tine</p>
+        <h1>{{ share.resourceType === 'FOLDER' ? 'Folder partajat' : 'Fișier partajat' }}</h1>
+        <p class="muted">
+          Permisiune: <span class="badge">{{ share.permission }}</span> ·
+          expiră {{ share.expiresAt | date: 'medium' }}
+        </p>
+      </div>
+    </header>
+
+    @if (file(); as item) {
+      <div class="card shared-file">
+        <span class="type-badge">FILE</span>
+        <div class="shared-file-main">
+          <h2>{{ item.name }}</h2>
+          <p class="muted small">
+            {{ item.size | fileSize }} · versiunea {{ item.currentVersion }} ·
+            {{ item.contentType }}
+          </p>
+        </div>
+        <button class="btn btn-primary" type="button" (click)="download(item)">
+          Descarcă
+        </button>
+      </div>
+    } @else if (listing(); as data) {
+      <nav class="breadcrumbs" aria-label="Breadcrumb">
+        <button type="button" (click)="goRoot()">Folder partajat</button>
+        @for (entry of path(); track entry.id) {
+          <span aria-hidden="true">/</span>
+          <button type="button" (click)="openFolder(entry.id)">{{ entry.name }}</button>
+        }
+      </nav>
+
+      @if (data.folders.length === 0 && data.files.length === 0) {
+        <div class="empty card">
+          <h2>Folder gol</h2>
+          <p>Nu există fișiere în acest folder.</p>
+        </div>
+      } @else {
+        <div class="card list">
+          @for (folder of data.folders; track folder.id) {
+            <div class="row">
+              <div class="row-main">
+                <span class="type-badge folder">DIR</span>
+                <button class="link-name" type="button" (click)="openFolder(folder.id)">
+                  {{ folder.name }}
+                </button>
+              </div>
+            </div>
+          }
+          @for (item of data.files; track item.id) {
+            <div class="row">
+              <div class="row-main">
+                <span class="type-badge">FILE</span>
+                <div>
+                  <p class="file-name">{{ item.name }}</p>
+                  <p class="muted small">{{ item.size | fileSize }}</p>
+                </div>
+              </div>
+              <div class="row-actions">
+                <button class="btn btn-ghost btn-small" type="button" (click)="download(item)">
+                  Descarcă
+                </button>
+              </div>
+            </div>
+          }
+        </div>
+      }
+    }
+  }
+</section>
