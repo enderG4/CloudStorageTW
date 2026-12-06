@@ -11,7 +11,7 @@ import posixpath
 import threading
 import time
 from datetime import datetime
-from urllib.parse import unquote
+from urllib.parse import quote, unquote
 
 import requests
 from cheroot import wsgi
@@ -226,8 +226,39 @@ class CloudVaultProvider(DAVProvider):
             )
             if file is not None and index == len(parts) - 1:
                 return FileResource(f"{current_path}/{file['name']}", file, environ)
+            return self._locked_null_resource(path, environ)
+        return self._locked_null_resource(path, environ)
+
+    def _locked_null_resource(self, path, environ):
+        """Return a lock-null resource for an existing lock on a missing path.
+
+        WsgiDAV creates a virtual resource when LOCK is called on a URL that
+        does not exist yet. Its default lockdiscovery property then resolves the
+        lock root through the provider; if the provider returns None, WsgiDAV
+        raises AttributeError and the client receives 500. davfs2 performs this
+        LOCK before creating every new file, so it interpreted the 500 as a
+        read-only share.
+        """
+        if self.lock_manager is None:
             return None
-        return None
+
+        ref_url = quote((self.share_path or "") + path)
+        if not self.lock_manager.get_url_lock_list(ref_url):
+            return None
+
+        stripped = path.rstrip("/")
+        parent_path = posixpath.dirname(stripped) or "/"
+        if parent_path == path:
+            return None
+
+        parent = self.get_resource_inst(parent_path, environ)
+        if not isinstance(parent, FolderResource):
+            return None
+
+        name = unquote(posixpath.basename(stripped))
+        if not name:
+            return None
+        return NewFileResource(path, parent.folder_id, name, environ)
 
 
 class FolderResource(DAVCollection):
