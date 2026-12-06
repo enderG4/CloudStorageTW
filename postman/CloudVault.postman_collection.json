@@ -1,0 +1,2003 @@
+{
+  "info": {
+    "name": "CloudVault API",
+    "description": "End-to-end flow through the API Gateway (http://localhost:8080). Run the requests in order; variables are filled by test scripts.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Register first user",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Request-Source",
+                "value": "Postman",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/register",
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{userEmail}}\",\n  \"username\": \"{{userName}}\",\n  \"displayName\": \"Ana Pop\",\n  \"password\": \"{{userPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const suffix = Date.now();",
+                  "pm.collectionVariables.set('userEmail', `ana.${suffix}@student.ro`);",
+                  "pm.collectionVariables.set('userName', `ana${suffix}`);",
+                  "pm.collectionVariables.set('userPassword', 'parola123');"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 Created', () => pm.response.to.have.status(201));",
+                  "const body = pm.response.json();",
+                  "pm.collectionVariables.set('userId', body.id);",
+                  "pm.test('email is normalized', () => pm.expect(body.email).to.equal(pm.collectionVariables.get('userEmail').toLowerCase()));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login first user",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Request-Source",
+                "value": "Postman",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/login",
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{userEmail}}\",\n  \"password\": \"{{userPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.collectionVariables.set('token', body.accessToken);",
+                  "pm.collectionVariables.set('userId', body.user.id);",
+                  "pm.test('token is returned', () => pm.expect(body.accessToken).to.be.a('string'));",
+                  "pm.test('bearer type', () => pm.expect(body.tokenType).to.equal('Bearer'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Current user",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Request-Source",
+                "value": "Postman",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/me",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('same user', () => pm.expect(body.id).to.equal(pm.collectionVariables.get('userId')));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject request without token",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Request-Source",
+                "value": "Postman",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/api/folders",
+            "auth": {
+              "type": "noauth"
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('401 Unauthorized', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Folders",
+      "item": [
+        {
+          "name": "Create folder",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Request-Source",
+                "value": "Postman",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/api/folders",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Postman Docs\",\n  \"parentId\": null\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 Created', () => pm.response.to.have.status(201));",
+                  "const body = pm.response.json();",
+                  "pm.collectionVariables.set('folderId', body.id);",
+                  "pm.test('folder has id', () => pm.expect(body.id).to.be.a('string'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List root",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Request-Source",
+                "value": "Postman",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/api/folders",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('root has the folder', () => { const b = pm.response.json(); pm.expect(b.folders.some(f => f.id === pm.collectionVariables.get('folderId'))).to.be.true; });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List folder",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Request-Source",
+                "value": "Postman",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/api/folders?parentId={{folderId}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Rename folder",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "X-Request-Source",
+                "value": "Postman",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/api/folders/{{folderId}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Postman Docs\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Folder path",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Request-Source",
+                "value": "Postman",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/api/folders/{{folderId}}/path",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('path contains folder', () => { const b = pm.response.json(); pm.expect(b.some(f => f.id === pm.collectionVariables.get('folderId'))).to.be.true; });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Files and versions",
+      "item": [
+        {
+          "name": "Upload file",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Request-Source",
+                "value": "Postman",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/api/files",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": "sample.txt"
+                },
+                {
+                  "key": "folderId",
+                  "value": "{{folderId}}",
+                  "type": "text"
+                },
+                {
+                  "key": "name",
+                  "value": "postman.txt",
+                  "type": "text"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 Created', () => pm.response.to.have.status(201));",
+                  "const body = pm.response.json();",
+                  "pm.collectionVariables.set('fileId', body.id);",
+                  "pm.test('first version', () => pm.expect(body.currentVersion).to.equal(1));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get file metadata",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Request-Source",
+                "value": "Postman",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/api/files/{{fileId}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('name is postman.txt', () => pm.expect(pm.response.json().name).to.equal('postman.txt'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Download current version",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Request-Source",
+                "value": "Postman",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/api/files/{{fileId}}/download",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Rename file",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "X-Request-Source",
+                "value": "Postman",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/api/files/{{fileId}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"postman-renamed.txt\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Upload second version",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Request-Source",
+                "value": "Postman",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/api/files/{{fileId}}/versions",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": "version2.txt"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 Created', () => pm.response.to.have.status(201));",
+                  "pm.test('current version is 2', () => pm.expect(pm.response.json().currentVersion).to.equal(2));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List versions",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Request-Source",
+                "value": "Postman",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/api/files/{{fileId}}/versions",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('two versions', () => pm.expect(pm.response.json()).to.have.length(2));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Download first version",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Request-Source",
+                "value": "Postman",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/api/files/{{fileId}}/download?version=1",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Restore first version",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Request-Source",
+                "value": "Postman",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/api/files/{{fileId}}/versions/1/restore",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('restore creates version 3', () => pm.expect(pm.response.json().currentVersion).to.equal(3));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Upload disposable file",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Request-Source",
+                "value": "Postman",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/api/files",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": "sample.txt"
+                },
+                {
+                  "key": "name",
+                  "value": "disposable.txt",
+                  "type": "text"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 Created', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('tempFileId', pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete disposable file",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "X-Request-Source",
+                "value": "Postman",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/api/files/{{tempFileId}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('204 No Content', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List trash",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Request-Source",
+                "value": "Postman",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/api/trash",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('trash contains disposable file', () => pm.expect(body.files.some(f => f.id === pm.collectionVariables.get('tempFileId'))).to.be.true);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Restore disposable file",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Request-Source",
+                "value": "Postman",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/api/files/{{tempFileId}}/restore",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete disposable file again",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "X-Request-Source",
+                "value": "Postman",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/api/files/{{tempFileId}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('204 No Content', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Purge disposable file",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "X-Request-Source",
+                "value": "Postman",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/api/files/{{tempFileId}}/purge",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('204 No Content', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Sharing",
+      "item": [
+        {
+          "name": "Create view share",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Request-Source",
+                "value": "Postman",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/api/shares",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"resourceId\": \"{{fileId}}\",\n  \"resourceType\": \"FILE\",\n  \"permission\": \"VIEW\",\n  \"expiresInHours\": 24\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 Created', () => pm.response.to.have.status(201));",
+                  "const body = pm.response.json();",
+                  "pm.collectionVariables.set('shareToken', body.token);",
+                  "pm.collectionVariables.set('shareId', body.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List shares",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Request-Source",
+                "value": "Postman",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/api/shares",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Resolve share",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Request-Source",
+                "value": "Postman",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/api/shares/resolve/{{shareToken}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('view permission', () => pm.expect(body.permission).to.equal('VIEW'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Register second user",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Request-Source",
+                "value": "Postman",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/register",
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{bobEmail}}\",\n  \"username\": \"{{bobName}}\",\n  \"displayName\": \"Bob Ionescu\",\n  \"password\": \"parola123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const suffix = Date.now();",
+                  "pm.collectionVariables.set('bobEmail', `bob.${suffix}@student.ro`);",
+                  "pm.collectionVariables.set('bobName', `bob${suffix}`);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 Created', () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login second user",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Request-Source",
+                "value": "Postman",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/login",
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{bobEmail}}\",\n  \"password\": \"parola123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('tokenB', pm.response.json().accessToken);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Read shared file as second user",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Request-Source",
+                "value": "Postman",
+                "type": "text"
+              },
+              {
+                "key": "X-Share-Token",
+                "value": "{{shareToken}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/api/files/{{fileId}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenB}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Download shared file as second user",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Request-Source",
+                "value": "Postman",
+                "type": "text"
+              },
+              {
+                "key": "X-Share-Token",
+                "value": "{{shareToken}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/api/files/{{fileId}}/download",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenB}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Second user cannot delete with VIEW",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "X-Request-Source",
+                "value": "Postman",
+                "type": "text"
+              },
+              {
+                "key": "X-Share-Token",
+                "value": "{{shareToken}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/api/files/{{fileId}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenB}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('403 Forbidden', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create edit share",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Request-Source",
+                "value": "Postman",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/api/shares",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"resourceId\": \"{{fileId}}\",\n  \"resourceType\": \"FILE\",\n  \"permission\": \"EDIT\",\n  \"expiresInHours\": 24\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 Created', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('editShareToken', pm.response.json().token);",
+                  "pm.collectionVariables.set('editShareId', pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Second user adds a version",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Request-Source",
+                "value": "Postman",
+                "type": "text"
+              },
+              {
+                "key": "X-Share-Token",
+                "value": "{{editShareToken}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/api/files/{{fileId}}/versions",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenB}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": "version2.txt"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 Created', () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Revoke view share",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "X-Request-Source",
+                "value": "Postman",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/api/shares/{{shareId}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('204 No Content', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Resolve revoked share",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Request-Source",
+                "value": "Postman",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/api/shares/resolve/{{shareToken}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('404 Not Found', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Folder sharing",
+      "item": [
+        {
+          "name": "Create folder share",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Request-Source",
+                "value": "Postman",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/api/shares",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"resourceId\": \"{{folderId}}\",\n  \"resourceType\": \"FOLDER\",\n  \"permission\": \"EDIT\",\n  \"expiresInHours\": 24\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 Created', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('folderShareToken', pm.response.json().token);",
+                  "pm.collectionVariables.set('folderShareId', pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Second user lists shared folder",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Request-Source",
+                "value": "Postman",
+                "type": "text"
+              },
+              {
+                "key": "X-Share-Token",
+                "value": "{{folderShareToken}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/api/folders?parentId={{folderId}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenB}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Second user creates subfolder",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Request-Source",
+                "value": "Postman",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              },
+              {
+                "key": "X-Share-Token",
+                "value": "{{folderShareToken}}",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/api/folders",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenB}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Shared subfolder\",\n  \"parentId\": \"{{folderId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 Created', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('subFolderId', pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Cleanup",
+      "item": [
+        {
+          "name": "Revoke edit share",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "X-Request-Source",
+                "value": "Postman",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/api/shares/{{editShareId}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('204 No Content', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Revoke folder share",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "X-Request-Source",
+                "value": "Postman",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/api/shares/{{folderShareId}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('204 No Content', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete subfolder",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "X-Request-Source",
+                "value": "Postman",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/api/folders/{{subFolderId}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('204 No Content', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete main file",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "X-Request-Source",
+                "value": "Postman",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/api/files/{{fileId}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('204 No Content', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete main folder",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "X-Request-Source",
+                "value": "Postman",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/api/folders/{{folderId}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('204 No Content', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Purge main folder",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "X-Request-Source",
+                "value": "Postman",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/api/folders/{{folderId}}/purge",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('204 No Content', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Root is empty",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Request-Source",
+                "value": "Postman",
+                "type": "text"
+              }
+            ],
+            "url": "{{baseUrl}}/api/folders",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('no folders', () => pm.expect(body.folders).to.have.length(0));",
+                  "pm.test('no files', () => pm.expect(body.files).to.have.length(0));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "token",
+      "value": ""
+    },
+    {
+      "key": "tokenB",
+      "value": ""
+    },
+    {
+      "key": "userId",
+      "value": ""
+    },
+    {
+      "key": "folderId",
+      "value": ""
+    },
+    {
+      "key": "fileId",
+      "value": ""
+    },
+    {
+      "key": "tempFileId",
+      "value": ""
+    },
+    {
+      "key": "subFolderId",
+      "value": ""
+    },
+    {
+      "key": "shareToken",
+      "value": ""
+    },
+    {
+      "key": "shareId",
+      "value": ""
+    },
+    {
+      "key": "editShareToken",
+      "value": ""
+    },
+    {
+      "key": "editShareId",
+      "value": ""
+    },
+    {
+      "key": "folderShareToken",
+      "value": ""
+    },
+    {
+      "key": "folderShareId",
+      "value": ""
+    },
+    {
+      "key": "userEmail",
+      "value": ""
+    },
+    {
+      "key": "userName",
+      "value": ""
+    },
+    {
+      "key": "userPassword",
+      "value": "parola123"
+    },
+    {
+      "key": "bobEmail",
+      "value": ""
+    },
+    {
+      "key": "bobName",
+      "value": ""
+    }
+  ]
+}
