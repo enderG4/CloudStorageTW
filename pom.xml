@@ -15,5 +15,6 @@
     <modules>
         <module>discovery-service</module>
         <module>auth-service</module>
+        <module>file-service</module>
     </modules>
 </project>
