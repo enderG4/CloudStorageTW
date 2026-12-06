@@ -319,6 +319,29 @@ npm start
 
 ## 10. Optional Windows Explorer / Linux file manager
 
+### Samba (native SMB in Dolphin and Windows Explorer)
+
+If the WebDAV clients are causing trouble, use the Samba helper. It mounts the
+CloudVault API through rclone and exports it as a native SMB share:
+
+```bash
+sudo pacman -S rclone samba
+cd /home/enica/Desktop/tw/CloudStorageTW
+./scripts/setup-samba.sh
+```
+
+The script asks for the CloudVault account and an SMB password, then prints the
+exact URLs:
+
+```text
+Linux / Dolphin : smb://enica@192.168.x.x/cloudvault
+Windows Explorer: \\192.168.x.x\cloudvault
+```
+
+The SMB username/password are separate from the CloudVault email/password.
+Windows should use `net use * /delete` before retrying if it cached old
+credentials. The underlying rclone mount is at `~/CloudVault`.
+
 The optional `webdav` service is a namespace-aware WebDAV bridge. It does not mount the raw storage volume: it translates WebDAV operations into the same REST API used by the Angular client, so folders, names, permissions, versions, and trash stay consistent.
 
 Supported operations: `PROPFIND`, `GET`, `PUT` (new file or new version), `MKCOL`, `MOVE`, `COPY`, `DELETE` (to trash), `LOCK`, and `UNLOCK`.
