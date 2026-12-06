@@ -1,0 +1,53 @@
+# Build output
+target/
+build/
+out/
+*.class
+
+# IDE
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+.settings/
+.project
+.classpath
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Node / Angular
+node_modules/
+dist/
+.angular/
+npm-debug.log*
+yarn-error.log*
+
+# Environment and secrets
+.env
+.env.local
+*.pem
+*.key
+
+# Local runtime data
+data/
+postgres-data/
+minio-data/
+uploads/
+
+# Logs
+*.log
+logs/
+
+# Python helper tooling
+__pycache__/
+*.pyc
+.venv/
+
+# Temporary files
+*.tmp
+*.swp
+.pdftext/
