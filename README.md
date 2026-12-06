@@ -6,31 +6,9 @@ The project is designed around the phase 2 rules: one database per service, no f
 
 ## 1. Architecture
 
-```mermaid
-flowchart LR
-    Browser["Angular SPA :4200"] -->|"/api"| GW["API Gateway :8080"]
-    Postman["Postman / curl"] --> GW
-    Explorer["Windows Explorer / Linux davfs2"] -.->|"optional WebDAV :8085"| DAV["WebDAV bridge"]
+![CloudVault architecture](docs/architecture.png)
 
-    GW -->|"lb://auth-service"| AUTH["auth-service :8081"]
-    GW -->|"lb://metadata-service"| META["metadata-service :8082"]
-    GW -->|"lb://sharing-service"| SHARE["sharing-service :8084"]
-
-    META -->|"internal HTTP"| FILE["file-service :8083"]
-    FILE --> STORAGE[("file-storage volume")]
-
-    AUTH --> ADB[("auth_db")]
-    META --> MDB[("metadata_db")]
-    FILE --> FDB[("file_db")]
-    SHARE --> SDB[("sharing_db")]
-
-    AUTH -. register .-> EUR["discovery-service :8761"]
-    META -. register .-> EUR
-    FILE -. register .-> EUR
-    SHARE -. register .-> EUR
-    GW -. lookup .-> EUR
-    DAV --> GW
-```
+The diagram is generated from [`docs/architecture.dot`](docs/architecture.dot); the SVG and PNG versions are in the same directory. The four domain clusters show the service and its own database side by side.
 
 Request flow:
 
@@ -235,6 +213,10 @@ That exposes `5432` (auth), `5433` (metadata), `5434` (file), and `5435` (sharin
 - **Revocation.** Deleting a share link stops `GET /api/shares/resolve/{token}`. Because the resource token is stateless, a previously copied token remains accepted by `metadata-service` until it expires; use short expirations for sensitive links.
 
 ## 7. Tests and coverage
+
+For a step-by-step manual and automated validation script, see [`docs/testing.md`](docs/testing.md).
+
+Quick check (needs `curl` and `jq`): `./scripts/smoke-test.sh`.
 
 Run the whole suite from the repository root:
 

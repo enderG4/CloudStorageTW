@@ -1,0 +1,118 @@
+digraph CloudVault {
+    graph [
+        rankdir=LR,
+        bgcolor="#f7f9fc",
+        fontname="Helvetica",
+        fontsize=11,
+        pad="0.35",
+        nodesep="0.38",
+        ranksep="0.8",
+        splines="spline",
+        newrank=true,
+        compound=true
+    ];
+    node [
+        shape=box,
+        style="rounded,filled",
+        fontname="Helvetica",
+        fontsize=10,
+        margin="0.13,0.08",
+        color="#cbd5e1",
+        penwidth=1.2,
+        fillcolor="#ffffff"
+    ];
+    edge [
+        fontname="Helvetica",
+        fontsize=8.5,
+        color="#64748b",
+        arrowsize=0.65,
+        penwidth=1.1
+    ];
+
+    subgraph cluster_clients {
+        label="Clients";
+        labeljust="l";
+        fontcolor="#334155";
+        color="#dbe3ee";
+        style="rounded";
+        browser [label=<<b>Browser</b><br/>Angular SPA>, fillcolor="#eff6ff"];
+        postman [label=<<b>Postman / curl</b><br/>API tests>, fillcolor="#eff6ff"];
+        explorer [label=<<b>Windows Explorer</b><br/>Linux davfs2>, fillcolor="#eff6ff"];
+    }
+
+    frontend [label=<<b>frontend</b><br/>nginx · :4200>, fillcolor="#e0f2fe"];
+    webdav [label=<<b>webdav bridge</b><br/>:8085 · optional>, fillcolor="#e0f2fe", style="rounded,filled,dashed"];
+
+    gateway [label=<<b>API GATEWAY</b><br/>:8080<br/><font point-size="9">JWT validation · lb://</font>>, fillcolor="#bfdbfe", color="#3b82f6", penwidth=2];
+
+    eureka [label=<<b>EUREKA</b><br/>discovery-service · :8761>, fillcolor="#fef3c7", color="#f59e0b"];
+
+    subgraph cluster_auth {
+        label="auth domain";
+        labeljust="l";
+        fontcolor="#334155";
+        color="#dbe3ee";
+        style="rounded";
+        auth [label=<<b>auth-service</b><br/>:8081<br/><font point-size="8.5">users · BCrypt · JWT</font>>, fillcolor="#f8fafc"];
+        authdb [label=<<b>auth_db</b><br/>PostgreSQL>, shape=cylinder, fillcolor="#dcfce7", color="#86efac"];
+    }
+
+    subgraph cluster_metadata {
+        label="metadata domain";
+        labeljust="l";
+        fontcolor="#334155";
+        color="#dbe3ee";
+        style="rounded";
+        meta [label=<<b>metadata-service</b><br/>:8082<br/><font point-size="8.5">folders · files · versions · trash</font>>, fillcolor="#f8fafc"];
+        metadb [label=<<b>metadata_db</b><br/>PostgreSQL>, shape=cylinder, fillcolor="#dcfce7", color="#86efac"];
+    }
+
+    subgraph cluster_file {
+        label="file domain (internal only)";
+        labeljust="l";
+        fontcolor="#c2410c";
+        color="#fed7aa";
+        style="rounded";
+        file [label=<<b>file-service</b><br/>:8083<br/><font point-size="8.5">bytes · SHA-256 · internal API</font>>, fillcolor="#fff7ed", color="#f97316", penwidth=1.5];
+        filedb [label=<<b>file_db</b><br/>PostgreSQL>, shape=cylinder, fillcolor="#dcfce7", color="#86efac"];
+        volume [label=<<b>file-storage</b><br/>Docker volume<br/><font point-size="8">S3/MinIO adapter optional</font>>, shape=cylinder, fillcolor="#e0e7ff", color="#a5b4fc"];
+    }
+
+    subgraph cluster_sharing {
+        label="sharing domain";
+        labeljust="l";
+        fontcolor="#334155";
+        color="#dbe3ee";
+        style="rounded";
+        share [label=<<b>sharing-service</b><br/>:8084<br/><font point-size="8.5">signed share links</font>>, fillcolor="#f8fafc"];
+        sharedb [label=<<b>sharing_db</b><br/>PostgreSQL>, shape=cylinder, fillcolor="#dcfce7", color="#86efac"];
+    }
+
+    note [shape=note, label=<<b>Exposed on the host</b><br/>gateway :8080 · Eureka :8761 · frontend :4200<br/>optional WebDAV :8085<br/><br/>Backend services and PostgreSQL<br/>have no host port mappings.>, fillcolor="#fff7ed", color="#fdba74", fontsize=9];
+
+    browser -> frontend [label="HTTP"];
+    frontend -> gateway [label="/api proxy"];
+    postman -> gateway [label="HTTP + JWT"];
+    explorer -> webdav [label="WebDAV"];
+    webdav -> gateway [label="REST + JWT"];
+
+    gateway -> auth [label="lb://auth-service"];
+    gateway -> meta [label="lb://metadata-service"];
+    gateway -> share [label="lb://sharing-service"];
+
+    meta -> file [label="internal HTTP\nX-Internal-Token", style="dashed", color="#ea580c", fontcolor="#c2410c"];
+
+    auth -> authdb [label="JPA"];
+    meta -> metadb [label="JPA"];
+    file -> filedb [label="JPA"];
+    file -> volume [label="content", style="dashed"];
+    share -> sharedb [label="JPA"];
+
+    auth -> eureka [label="register", style="dotted", color="#d97706", fontcolor="#b45309", constraint=false];
+    meta -> eureka [style="dotted", color="#d97706", constraint=false];
+    file -> eureka [style="dotted", color="#d97706", constraint=false];
+    share -> eureka [style="dotted", color="#d97706", constraint=false];
+    gateway -> eureka [label="lookup", style="dotted", color="#d97706", fontcolor="#b45309", constraint=false];
+
+    note -> gateway [style="invis"];
+}
