@@ -331,7 +331,18 @@ Start it as shown in [section 3](#optional-webdav-bridge) and use the normal Clo
   ```
   Windows' WebDAV client disables Basic authentication over plain HTTP by default. For a local demo, set the DWORD `BasicAuthLevel` to `2` under
   `HKLM\SYSTEM\CurrentControlSet\Services\WebClient\Parameters`, then restart the `WebClient` service. For files larger than 50 MB, increase `FileSizeLimitInBytes` in the same key. For anything beyond a local demo, put the bridge behind HTTPS.
-- **Linux / Dolphin (KDE)** — the most reliable route is to mount the bridge as a normal folder with `davfs2`:
+- **Linux / Dolphin (KDE) — one command, recommended** — `rclone` mounts the WebDAV bridge as a normal read-write folder and does not have davfs2's read-only heuristic:
+  ```bash
+  sudo pacman -S rclone
+  ./scripts/mount-cloudvault.sh
+  ```
+  The script asks for the CloudVault email/password, tests the WebDAV login and a real write, mounts at `~/CloudVault`, then checks that the mount is writable. Open `~/CloudVault` in Dolphin and add it to Places. Unmount with:
+  ```bash
+  ./scripts/mount-cloudvault.sh --unmount
+  ```
+  The password is stored only as an obscured value in rclone's config.
+
+- **Linux / Dolphin with davfs2 (alternative)** — if you prefer a kernel/FUSE mount managed by davfs2:
   ```bash
   # Arch / CachyOS; use the equivalent package on other distributions
   sudo pacman -S davfs2
@@ -421,6 +432,7 @@ The bridge is intentionally a separate profile and is not part of the default ph
 ├── integrations/webdav/     # optional Python WebDAV bridge
 ├── integrations/minio/      # optional self-built MinIO image
 ├── postman/                 # collection + environment + fixtures
+├── scripts/                 # smoke test and WebDAV mount helper
 ├── docker-compose.yml
 ├── docker-compose.minio.yml # optional MinIO/S3 override
 ├── docker-compose.dev.yml   # exposes databases for inspection

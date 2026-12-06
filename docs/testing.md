@@ -37,6 +37,17 @@ The MinIO console is at `http://localhost:9001`. The API stays internal (`http:/
 docker compose exec minio wget -qO- http://127.0.0.1:9000/minio/health/ready
 ```
 
+### WebDAV mount on Linux
+
+The recommended way to open the bridge in Dolphin is rclone:
+
+```bash
+sudo pacman -S rclone
+./scripts/mount-cloudvault.sh
+```
+
+It asks for the CloudVault email/password, verifies that a real file can be written, and mounts the share read-write at `~/CloudVault`. Unmount with `./scripts/mount-cloudvault.sh --unmount`.
+
 ## 2. Quick automated smoke test
 
 The script registers a random user, creates a folder, uploads a file, downloads it, creates a version, creates a share, uses the trash, and purges the test data. It needs `curl` and `jq`.
