@@ -16,5 +16,8 @@
         <module>discovery-service</module>
         <module>auth-service</module>
         <module>file-service</module>
+        <module>metadata-service</module>
+        <module>sharing-service</module>
+        <module>api-gateway</module>
     </modules>
 </project>
